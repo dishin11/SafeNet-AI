@@ -54,13 +54,6 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). API docs are at [http://127
 | POST | `/api/hitl/decision` | Approve, reject, or modify a pending proposal |
 | GET | `/api/history` | Retrieve scans, HITL actions, audit log, and threat KB |
 
-## Team NeuralForge
-
-- Dishin Dharsandia
-- Mayank Rajesh Khubchandani
-- Aryan Singh
-- Pratham Bansal
-
 ---
 
 Built as a hackathon prototype. Do not rely on it as the sole means of cybersecurity protection.
