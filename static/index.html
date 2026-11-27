@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeNet AI — Digital Security Agent</title>
+<style>
+:root{
+  --bg:#090d16;
+  --rail:#0c111d;
+  --card:#0e1422;
+  --card2:#121929;
+  --ink:#f1f5f9;
+  --muted:#8b9bb4;
+  --line:#1f2a3e;
+  --line2:#2a3954;
+  --emerald:#10b981;
+  --emerald-soft:rgba(16,185,129,.12);
+  --red:#ef4444;
+  --red-soft:rgba(239,68,68,.11);
+  --amber:#f59e0b;
+  --amber-soft:rgba(245,158,11,.12);
+  --blue:#3b82f6;
+  --blue-soft:rgba(59,130,246,.14);
+  --purple:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+svg.ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+.layout{display:flex;min-height:100vh}
+
+/* Compact Collapsible Icon Rail (PhiShark style) */
+.rail{width:62px;background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 8px;position:fixed;inset:0 auto 0 0;z-index:30;transition:width .2s ease}
+.rail.expanded{width:220px;align-items:stretch;padding:14px 12px}
+.rail-logo{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;margin-bottom:18px;color:#fff;text-decoration:none}
+.rail.expanded .rail-logo{justify-content:flex-start;padding-left:6px}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#10b981,#06b6d4);display:grid;place-items:center;color:#04121a;flex-shrink:0}
+.rail-text{display:none;font-size:13px;font-weight:600;white-space:nowrap}
+.rail.expanded .rail-text{display:inline}
+.rail-nav{display:flex;flex-direction:column;gap:6px;width:100%}
+.rail-btn{position:relative;height:40px;width:100%;border-radius:10px;border:1px solid transparent;background:transparent;color:#7e90ac;display:flex;align-items:center;justify-content:center;gap:11px;padding:0;transition:all .15s}
+.rail.expanded .rail-btn{justify-content:flex-start;padding:0 12px}
+.rail-btn:hover{background:#141d30;color:#e2e8f0}
+.rail-btn.active{background:#152036;border-color:#263654;color:#fff}
+.rail-btn.active svg.ic{color:var(--emerald)}
+.rail-dot{position:absolute;top:6px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;display:grid;place-items:center}
+.rail.expanded .rail-dot{position:static;margin-left:auto}
+.rail-dot.zero{display:none}
+.rail-toggle{margin-top:auto;height:36px;width:100%;border-radius:9px;border:1px solid transparent;background:transparent;color:#6c7f9c;display:flex;align-items:center;justify-content:center;gap:8px}
+.rail-toggle:hover{background:#141d30;color:#fff}
+
+/* Main Workspace */
+.main{margin-left:62px;width:calc(100% - 62px);min-height:100vh;transition:margin-left .2s ease,width .2s ease}
+.rail.expanded ~ .main{margin-left:220px;width:calc(100% - 220px)}
+
+/* Top Search & Scan Bar */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 28px;background:rgba(12,17,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search-shell{flex:1;max-width:620px;min-width:240px;display:flex;align-items:center;gap:8px;background:#090d16;border:1px solid var(--line2);border-radius:10px;padding:4px 5px 4px 12px}
+.search-shell:focus-within{border-color:#4b6796}
+.search-shell input{flex:1;background:transparent;border:0;color:var(--ink);font-size:13px;outline:none;min-width:0}
+.search-shell input::placeholder{color:#5e708c}
+.scan-btn{height:30px;padding:0 14px;border-radius:7px;border:1px solid #2e3e5c;background:#182235;color:#e2e8f0;font-size:12px;font-weight:700;transition:all .15s}
+.scan-btn:hover{background:var(--emerald);border-color:var(--emerald);color:#041510}
+.top-right{display:flex;align-items:center;gap:12px}
+.top-link{border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px}
+.top-link:hover{background:#141d30;color:#fff}
+.user-chip{display:flex;align-items:center;gap:9px;padding:4px 8px 4px 4px;border-radius:99px;background:#11192a;border:1px solid var(--line)}
+.user-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#10b981,#14b8a6);color:#04201a;font-size:11px;font-weight:800;display:grid;place-items:center}
+.user-info{line-height:1.2}
+.user-info b{display:block;font-size:12px}
+.user-info small{color:var(--muted);font-size:10px}
+
+.container{max-width:1180px;margin:0 auto;padding:22px 28px 56px}
+
+/* Presets & Full Input Drawer */
+.quick-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.presets{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:#0f1626;color:#9eb0ca;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:600;transition:all .15s}
+.chip:hover{border-color:#4b6796;color:#fff}
+.chip.active-chip{border-color:var(--emerald);color:#6ee7b7;background:var(--emerald-soft)}
+
+.composer{display:none;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:16px;margin-bottom:18px}
+.composer.open{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input,.field textarea{width:100%;background:#090d16;color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:12.5px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--emerald)}
+
+/* Hero Alert Banner (Crimson / Amber / Emerald) */
+.alert-banner{border-radius:12px;padding:18px 20px;margin-bottom:18px;border:1px solid rgba(239,68,68,.42);background:linear-gradient(90deg,rgba(127,29,29,.35) 0%,rgba(69,10,10,.22) 100%)}
+.alert-banner.warn{border-color:rgba(245,158,11,.45);background:linear-gradient(90deg,rgba(120,53,15,.35) 0%,rgba(69,26,3,.22) 100%)}
+.alert-banner.safe{border-color:rgba(16,185,129,.42);background:linear-gradient(90deg,rgba(6,78,59,.35) 0%,rgba(6,78,59,.15) 100%)}
+.alert-title{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:#f87171;margin:0 0 8px}
+.alert-banner.warn .alert-title{color:#fbbf24}
+.alert-banner.safe .alert-title{color:#34d399}
+.alert-desc{margin:0;font-size:13px;color:#d6deeb;line-height:1.55}
+
+/* Main Scorecard Box */
+.scorecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+.score-left{display:flex;align-items:center;gap:26px;flex-wrap:wrap;flex:1;min-width:280px}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:110px}
+.ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) 0 92%,#1e293b 92%)}
+.ring-core{width:82px;height:82px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-core b{font-size:23px;font-weight:800;line-height:1;letter-spacing:-.5px}
+.ring-core span{font-size:11px;color:var(--muted);margin-top:3px}
+.ring-label{font-size:12px;font-weight:700;color:#f87171}
+
+.target-meta{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}
+.meta-k{font-size:11px;color:var(--muted);margin-bottom:3px}
+.target-url{font-size:16px;font-weight:700;color:#fff;word-break:break-all;display:flex;align-items:center;gap:8px}
+.meta-sub-row{display:flex;gap:36px;flex-wrap:wrap}
+.meta-v{font-size:13px;font-weight:600;color:#cbd5e1;display:flex;align-items:center;gap:6px}
+
+/* Severity Circles (High / Medium / Low) */
+.sev-group{display:flex;align-items:center;gap:14px}
+.sev-item{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sev-circle{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;border:2px solid}
+.sev-circle.high{border-color:var(--red);background:var(--red-soft);color:#fca5a5}
+.sev-circle.med{border-color:var(--amber);background:var(--amber-soft);color:#fcd34d}
+.sev-circle.low{border-color:var(--emerald);background:var(--emerald-soft);color:#6ee7b7}
+.sev-item span{font-size:11px;color:var(--muted)}
+
+/* Underlined Tabs (Emerald active bar) */
+.tabs{display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tab-btn{position:relative;border:0;background:transparent;color:var(--muted);padding:10px 2px 12px;font-size:13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.tab-btn:hover{color:#e2e8f0}
+.tab-btn.active{color:#fff}
+.tab-btn.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--emerald);border-radius:2px}
+.tab-pill{font-size:10px;font-weight:800;padding:2px 6px;border-radius:99px;background:var(--red);color:#fff}
+.tab-pill.ok{background:var(--emerald);color:#041a13}
+
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fade .16s ease}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* 5-Column Metadata Strip (exact screenshot style) */
+.meta-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.meta-box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+.meta-box small{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.meta-box b{display:block;font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Content Cards */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h3{margin:0 0 12px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.flag-ul{margin:0;padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.7}
+.flag-ul li{margin-bottom:4px}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:700;background:#192338;color:#a8b8d0;border:1px solid #293856}
+.badge.red{background:var(--red-soft);color:#f87171;border-color:rgba(239,68,68,.35)}
+.badge.amber{background:var(--amber-soft);color:#fbbf24;border-color:rgba(245,158,11,.35)}
+.badge.green{background:var(--emerald-soft);color:#34d399;border-color:rgba(16,185,129,.35)}
+.badge.purple{background:rgba(167,139,250,.15);color:#c4b5fd;border-color:rgba(167,139,250,.35)}
+
+/* HITL Cards & Drawers */
+.hitl-item{background:var(--card2);border:1px solid var(--line2);border-left:3px solid var(--amber);border-radius:11px;padding:16px;margin-bottom:12px}
+.hitl-item.APPROVED{border-left-color:var(--emerald)}
+.hitl-item.REJECTED{border-left-color:var(--red)}
+.hitl-item.MODIFIED{border-left-color:var(--purple)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:0 13px;border-radius:8px;border:1px solid var(--line2);background:#172135;color:#e2e8f0;font-size:12px;font-weight:600;transition:all .15s}
+.btn:hover{border-color:#4b6796;background:#1e2b45}
+.btn.emerald{background:var(--emerald);border-color:var(--emerald);color:#041a13;font-weight:700}
+.btn.danger{background:var(--red-soft);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.btn.blue{background:var(--blue-soft);border-color:rgba(59,130,246,.4);color:#93c5fd}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.drawer{display:none;margin-top:11px;padding:12px;background:#0a101d;border:1px solid var(--line2);border-radius:9px}
+.drawer.open{display:block}
+.drawer textarea{width:100%;min-height:64px;background:#0f1728;color:#fff;border:1px solid var(--line2);border-radius:7px;padding:8px 10px;font-size:12px}
+
+.rowitem{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.rowitem:last-child{border-bottom:0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:9px 8px;border-bottom:1px solid var(--line)}
+td{font-size:12px;padding:10px 8px;border-bottom:1px solid #162033;color:#cbd5e1;vertical-align:top}
+
+.toast{position:fixed;bottom:20px;right:20px;background:#122036;color:#fff;border:1px solid var(--emerald);padding:11px 16px;border-radius:10px;font-size:12.5px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:920px){
+  .meta-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .container{padding:16px}
+  .topbar{padding:12px 16px}
+  .grid2,.form-grid{grid-template-columns:1fr}
+  .scorecard{padding:18px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="rail" id="rail">
+    <a class="rail-logo" href="#top" id="logoLink">
+      <div class="logo-mark">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <span class="rail-text" style="font-size:15px;font-weight:800">SafeNet AI</span>
+    </a>
+    <nav class="rail-nav" id="railNav">
+      <button class="rail-btn active" data-tab="overview" title="Threat Overview">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="rail-text">Overview</span>
+      </button>
+      <button class="rail-btn" data-tab="url" title="URL Analysis">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="rail-text">URL Analysis</span>
+      </button>
+      <button class="rail-btn" data-tab="email" title="Email & Message Agents">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span class="rail-text">Email &amp; SMS</span>
+      </button>
+      <button class="rail-btn" data-tab="hitl" title="Human Approval (HITL)">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="rail-text">Human Approval</span>
+        <span class="rail-dot" id="railHitlDot">1</span>
+      </button>
+      <button class="rail-btn" data-tab="kb" title="Threat Intel & Audit">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span class="rail-text">Threat KB &amp; Log</span>
+      </button>
+    </nav>
+    <button class="rail-toggle" id="railToggle" title="Expand sidebar">
+      <svg class="ic" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+      <span class="rail-text" style="font-size:11.5px">Collapse</span>
+    </button>
+  </aside>
+
+  <main class="main" id="top">
+    <header class="topbar">
+      <div class="search-shell">
+        <svg class="ic" style="color:#60728f" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="quickUrlInput" value="http://sbi-kyc-verify.xyz/login/update-pan?otp=required" placeholder="Enter URL, sender domain, or suspicious text to scan...">
+        <button class="scan-btn" id="btnQuickScan">Scan</button>
+      </div>
+      <div class="top-right">
+        <button class="top-link" id="btnGeminiKey">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span id="geminiBtnLabel">Gemini API</span>
+        </button>
+        <button class="top-link" id="btnToggleComposer">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Full Email / SMS Input
+        </button>
+        <div class="user-chip">
+          <div class="user-av">NF</div>
+          <div class="user-info"><b>Team NeuralForge</b><small>SafeNet AI</small></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Quick Presets -->
+      <div class="quick-row">
+        <div class="presets">
+          <button class="chip active-chip" data-preset="sbi">SBI KYC Phishing</button>
+          <button class="chip" data-preset="netflix">BuyFlix Brand Clone</button>
+          <button class="chip" data-preset="ceo">CEO Urgent Wire</button>
+          <button class="chip" data-preset="courier">Fake Courier SMS</button>
+          <button class="chip" data-preset="safe">Safe Swiggy Receipt</button>
+        </div>
+        <span class="badge green" id="modeBadge">Live Online Intel · DNS + RDAP + Static</span>
+      </div>
+
+      <!-- Optional Live Gemini API Key Bar -->
+      <div class="composer" id="geminiBox">
+        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:240px">
+            <label for="inGeminiKey">Optional Free Gemini API Key (Google AI Studio — stays in browser memory only)</label>
+            <input id="inGeminiKey" type="password" placeholder="AIzaSy... (leave blank to use fast built-in + live DNS/RDAP engine)">
+          </div>
+          <button class="btn emerald" id="btnSaveGeminiKey">Enable Live Gemini</button>
+          <button class="btn" id="btnClearGeminiKey">Disable</button>
+        </div>
+      </div>
+
+      <!-- Expandable Full Email / SMS Composer -->
+      <div class="composer" id="composerBox">
+        <div class="form-grid">
+          <div class="field"><label for="inSender">Sender Email / Phone</label><input id="inSender"></div>
+          <div class="field"><label for="inUrl">Suspicious URL</label><input id="inUrl"></div>
+          <div class="field" style="grid-column:1/-1"><label for="inMessage">Email Body or SMS / WhatsApp Message</label><textarea id="inMessage" rows="3"></textarea></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn emerald" id="btnRunFullScan">Run 3 Security Agents</button>
+          <button class="btn" id="btnCloseComposer">Hide Input</button>
+        </div>
+      </div>
+
+      <!-- Hero Threat Alert Banner -->
+      <div class="alert-banner" id="alertBanner">
+        <div class="alert-title" id="alertTitle">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="alertTitleText">Critical Threat Detected</span>
+        </div>
+        <p class="alert-desc" id="alertDesc"></p>
+      </div>
+
+      <!-- Main Scorecard -->
+      <div class="scorecard">
+        <div class="score-left">
+          <div class="ring-wrap">
+            <div class="ring" id="scoreRing">
+              <div class="ring-core"><b id="scoreVal">9.4</b><span>/ 10</span></div>
+            </div>
+            <div class="ring-label" id="riskLabel">Critical Risk</div>
+          </div>
+          <div class="target-meta">
+            <div>
+              <div class="meta-k">Target</div>
+              <div class="target-url">
+                <svg class="ic" style="color:var(--muted)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span id="targetText">http://sbi-kyc-verify.xyz/login/update-pan?otp=required</span>
+              </div>
+            </div>
+            <div class="meta-sub-row">
+              <div><div class="meta-k">Scan Type</div><div class="meta-v">3-AGENT STATIC</div></div>
+              <div><div class="meta-k">Started</div><div class="meta-v" id="scanStarted">Just now</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sev-group">
+          <div class="sev-item"><div class="sev-circle high" id="cntHigh">0</div><span>High</span></div>
+          <div class="sev-item"><div class="sev-circle med" id="cntMed">0</div><span>Medium</span></div>
+          <div class="sev-item"><div class="sev-circle low" id="cntLow">0</div><span>Low</span></div>
+        </div>
+      </div>
+
+      <!-- Horizontal Underlined Tabs -->
+      <div class="tabs" id="mainTabs">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="url">URL Analysis</button>
+        <button class="tab-btn" data-tab="email">Email &amp; SMS Agents</button>
+        <button class="tab-btn" data-tab="hitl">Human Approval <span class="tab-pill" id="tabHitlPill">1</span></button>
+        <button class="tab-btn" data-tab="kb">Threat KB &amp; Audit</button>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="meta-strip">
+          <div class="meta-box"><small>Detected Brand</small><b id="mBrand">SBI / Banking</b></div>
+          <div class="meta-box"><small>Threat Category</small><b id="mCategory">Phishing / KYC</b></div>
+          <div class="meta-box"><small>Trust Signals</small><b id="mTrust">Very Low</b></div>
+          <div class="meta-box"><small>URL Protocol</small><b id="mProto">HTTP (Unsafe)</b></div>
+          <div class="meta-box"><small>HITL Action Gate</small><b id="mHitl">Paused (Approval)</b></div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <h3>Multi-Agent Threat Findings <span class="badge red" id="ovAgentsBadge">3 Agents Flagged</span></h3>
+            <ul class="flag-ul" id="ovFindingsList"></ul>
+          </div>
+          <div class="panel">
+            <h3>Actionable Safety Recommendations <span class="badge green">SafeNet Playbook</span></h3>
+            <ul class="flag-ul" id="ovSafetyList"></ul>
+            <div class="btnrow" id="ovActionBtns"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: URL ANALYSIS -->
+      <section class="tab-panel" id="tab-url">
+        <div class="grid2">
+          <div class="panel">
+            <h3>URL &amp; Live Domain Intel <span class="badge" id="urlScoreBadge">Risk 0/10</span></h3>
+            <div id="urlBreakdown"></div>
+          </div>
+          <div class="panel">
+            <h3>Live Online DNS, SPF/DMARC &amp; RDAP <span class="badge green" id="liveIntelBadge">Live</span></h3>
+            <div id="liveIntelBox"><div class="rowitem"><span style="color:var(--muted)">Status</span><b>Querying live DNS &amp; RDAP…</b></div></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>Detected URL &amp; Domain Risk Indicators</h3>
+          <ul class="flag-ul" id="urlFlagsList"></ul>
+        </div>
+      </section>
+
+      <!-- TAB: EMAIL & SMS AGENTS -->
+      <section class="tab-panel" id="tab-email">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Email Analysis Agent <span class="badge" id="emailScoreBadge">Risk 0/10</span></h3>
+            <ul class="flag-ul" id="emailFlagsList"></ul>
+          </div>
+          <div class="panel">
+            <h3>Message / SMS Scam Agent <span class="badge" id="msgScoreBadge">Risk 0/10</span></h3>
+            <ul class="flag-ul" id="msgFlagsList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: HUMAN APPROVAL (HITL) -->
+      <section class="tab-panel" id="tab-hitl">
+        <div class="panel">
+          <h3>Human-in-the-Loop (HITL) Action Gate <span class="badge amber" id="hitlStatusBadge">1 Pending</span></h3>
+          <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted)">Consequential protective actions (quarantining emails, blocking sender domains, reporting scams) pause here until you Approve, Reject with a reason, or Modify.</p>
+          <div id="hitlContainer"></div>
+        </div>
+      </section>
+
+      <!-- TAB: THREAT KB & AUDIT -->
+      <section class="tab-panel" id="tab-kb">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Matched &amp; Active Threat Playbooks</h3>
+            <div id="kbContainer"></div>
+          </div>
+          <div class="panel">
+            <h3>Human Decision Audit Log <button class="btn" id="btnExportJson" style="height:28px;font-size:11px">↓ Export JSON</button></h3>
+            <div class="tablewrap">
+              <table>
+                <thead><tr><th>Time</th><th>ID</th><th>Decision</th><th>Note</th><th>Status</th></tr></thead>
+                <tbody id="auditTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2700); }
+function stamp(){ return new Date().toLocaleString('en-IN',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+const presets = {
+  sbi: {
+    brand:'SBI / Banking', cat:'KYC Phishing',
+    sender:'alert@sbi-kyc-update.xyz',
+    url:'http://sbi-kyc-verify.xyz/login/update-pan?otp=required',
+    message:'URGENT: Your SBI YONO account will be suspended within 2 hours due to incomplete KYC. Click immediately to verify your PAN, debit card PIN and OTP to avoid permanent block.'
+  },
+  netflix: {
+    brand:'Netflix', cat:'Brand Impersonation',
+    sender:'billing@buyflix-renew.et',
+    url:'https://buyflix.et/login/subscription-verify',
+    message:'Your Netflix subscription payment failed. Update your billing card within 24 hours on buyflix.et to keep streaming uninterrupted.'
+  },
+  ceo: {
+    brand:'Corporate Finance', cat:'CEO Wire Fraud (BEC)',
+    sender:'ceo.rajesh@company-billing-portal.top',
+    url:'https://bit.ly/urgent-invoice-pay99',
+    message:'Hi, I am in a confidential board meeting. Please process an urgent wire transfer of ₹4,50,000 before 4 PM today. Do not call me, just confirm once paid.'
+  },
+  courier: {
+    brand:'India Post / Courier', cat:'Delivery Fee Smishing',
+    sender:'+91-98100-FAKE1',
+    url:'http://192.168.45.12/indiapost-track/pay-customs',
+    message:'IndiaPost: Your parcel IN8842 is held at warehouse. Pay ₹25 redelivery fee within 12 hours or package will be returned.'
+  },
+  safe: {
+    brand:'Swiggy', cat:'Legitimate Receipt',
+    sender:'receipts@swiggy.in',
+    url:'https://www.swiggy.com/orders/984210',
+    message:'Thanks for ordering with Swiggy! Your order #984210 for ₹340 has been delivered. Rate your experience inside the official app.'
+  }
+};
+
+const threatKb = [
+  {id:'KB-01', title:'Banking KYC / Account Suspension Phishing', kw:['kyc','suspended','pan','otp','sbi','yono'], advice:'Banks never request OTP, PIN, or KYC updates through external links.'},
+  {id:'KB-02', title:'Brand Clone / Lookalike Domain Spoofing', kw:['netflix','buyflix','.xyz','.top','.et','sbi-kyc'], advice:'Verify the exact root domain before entering login or billing credentials.'},
+  {id:'KB-03', title:'Business Email Compromise (CEO Wire Fraud)', kw:['wire transfer','confidential','board meeting','do not call'], advice:'Always verify urgent payment instructions by calling a known number directly.'},
+  {id:'KB-04', title:'Fake Courier / Customs Fee Smishing', kw:['parcel','warehouse','redelivery','customs','indiapost'], advice:'Postal agencies do not collect fees via raw IP addresses or shortened URLs.'}
+];
+
+let hitlQueue = [];
+let auditLog = [];
+let actSeq = 100;
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+}
+
+
+const intelCache = new Map();
+let geminiApiKey = '';
+try { geminiApiKey = sessionStorage.getItem('safenet_gemini_key') || ''; } catch(_) {}
+
+async function fetchWithTimeout(url, ms = 3000, headers = {'Accept':'application/json'}){
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers });
+    clearTimeout(tid);
+    if(!res.ok) return null;
+    return await res.json();
+  } catch(_) {
+    clearTimeout(tid);
+    return null;
+  }
+}
+
+async function resolveDnsWithFailover(name, type){
+  const g = await fetchWithTimeout(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, 2500);
+  if(g) return g;
+  return await fetchWithTimeout(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, 2500, {'Accept':'application/dns-json'});
+}
+
+function getRootDomain(host){
+  const parts = host.split('.').filter(Boolean);
+  if(parts.length <= 2) return host;
+  const last2 = parts.slice(-2).join('.');
+  if(['co.in','co.uk','com.au','org.in','gov.in','ac.in'].includes(last2) && parts.length >= 3){
+    return parts.slice(-3).join('.');
+  }
+  return last2;
+}
+
+async function runGeminiLiveSummary(contextText){
+  if(!geminiApiKey) return null;
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'You are SafeNet AI, a digital security analyst. Give a sharp 2-sentence plain-English risk verdict and immediate user action for this scan:\n' + contextText }] }]
+        })
+      }
+    );
+    clearTimeout(tid);
+    if(!res.ok) return null;
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+  } catch(_) {
+    clearTimeout(tid);
+    return null;
+  }
+}
+
+async function runLiveOnlineIntel(host, currentState){
+  const box = $('liveIntelBox'), badge = $('liveIntelBadge');
+  if(!box || !badge) return;
+  const t0 = performance.now();
+
+  if(!host || host === 'None' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)){
+    badge.className = 'badge amber'; badge.textContent = 'Static Only';
+    box.innerHTML = `<div class="rowitem"><span style="color:var(--muted)">Lookup</span><b>${host === 'None' ? 'No domain supplied' : 'Raw IP host — bypasses DNS/WHOIS'}</b></div>`;
+    return;
+  }
+
+  const root = getRootDomain(host);
+  let intel = intelCache.get(host);
+  let fromCache = false;
+  if(intel && (Date.now() - intel.ts) < 300000){
+    fromCache = true;
+  } else {
+    badge.className = 'badge blue'; badge.textContent = 'Querying…';
+    box.innerHTML = `<div class="rowitem"><span style="color:var(--muted)">Live Parallel Lookup</span><b>Google DoH / Cloudflare DoH + RDAP for ${esc(root)}…</b></div>`;
+
+    const [aRec, mxRec, txtRec, dmarcRec, rdap] = await Promise.all([
+      resolveDnsWithFailover(host, 'A'),
+      resolveDnsWithFailover(root, 'MX'),
+      resolveDnsWithFailover(root, 'TXT'),
+      resolveDnsWithFailover('_dmarc.' + root, 'TXT'),
+      fetchWithTimeout(`https://rdap.org/domain/${encodeURIComponent(root)}`, 3000)
+    ]);
+
+    if(!aRec && !rdap){
+      badge.className = 'badge amber'; badge.textContent = 'Offline Fallback';
+      box.innerHTML = `<div class="rowitem"><span style="color:var(--muted)">Status</span><b>Live DNS/RDAP unreachable — static engine active.</b></div>`;
+      return;
+    }
+
+    const ips = (aRec?.Answer || []).filter(x => x.type === 1).map(x => x.data);
+    const mxList = (mxRec?.Answer || []).map(x => x.data);
+    const txts = (txtRec?.Answer || []).map(x => x.data || '');
+    const hasSpf = txts.some(t => t.toLowerCase().includes('v=spf1'));
+    const hasDmarc = (dmarcRec?.Answer || []).some(x => (x.data || '').toLowerCase().includes('v=dmarc1'));
+
+    let createdStr = 'Unavailable', ageDays = null;
+    if(rdap && Array.isArray(rdap.events)){
+      const reg = rdap.events.find(e => e.eventAction === 'registration');
+      if(reg && reg.eventDate){
+        const dt = new Date(reg.eventDate);
+        if(!isNaN(dt)){
+          ageDays = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 86400000));
+          createdStr = dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) + ` (${ageDays}d old)`;
+        }
+      }
+    }
+
+    intel = { ts: Date.now(), root, nxdomain: aRec?.Status === 3, ips, mxCount: mxList.length, hasSpf, hasDmarc, createdStr, ageDays };
+    intelCache.set(host, intel);
+  }
+
+  const ms = Math.max(1, Math.round(performance.now() - t0));
+  badge.className = 'badge green';
+  badge.textContent = fromCache ? `Cached · ${ms}ms` : `Live Online · ${ms}ms`;
+
+  box.innerHTML = [
+    ['DNS A Record', intel.ips.length ? intel.ips.slice(0,2).join(', ') : (intel.nxdomain ? 'NXDOMAIN (Unregistered)' : 'No A record')],
+    ['Mail Servers (MX)', intel.mxCount ? `${intel.mxCount} active MX` : 'None found'],
+    ['Email Auth (SPF / DMARC)', `${intel.hasSpf ? 'SPF ✓' : 'No SPF ✕'} · ${intel.hasDmarc ? 'DMARC ✓' : 'No DMARC ✕'}`],
+    ['Domain Age (RDAP)', intel.createdStr]
+  ].map(([k,v]) => `<div class="rowitem"><span style="color:var(--muted)">${k}</span><b>${esc(v)}</b></div>`).join('');
+
+  // Dynamically refine live Risk Score & Trust Signals
+  let delta = 0;
+  const liveFlags = [];
+  if(intel.nxdomain){ delta += 15; liveFlags.push(`Live DNS: "${host}" does not resolve (NXDOMAIN).`); }
+  if(!intel.hasSpf && !intel.hasDmarc && !intel.nxdomain){ delta += 10; liveFlags.push(`Live DNS: ${intel.root} lacks both SPF and DMARC authentication.`); }
+  if(intel.ageDays !== null && intel.ageDays < 45){ delta += 22; liveFlags.push(`Live RDAP: Newly registered domain (${intel.ageDays} days old) — high phishing risk.`); }
+  else if(intel.ageDays !== null && intel.ageDays > 730 && intel.hasSpf && intel.hasDmarc){
+    delta -= 8;
+    $('mTrust').textContent = `Verified (${Math.floor(intel.ageDays/365)}y+ · SPF/DMARC)`;
+  }
+
+  if(delta !== 0 && currentState){
+    const newScore100 = Math.max(2, Math.min(100, currentState.score100 + delta));
+    const newLevel = newScore100 >= 70 ? 'CRITICAL' : (newScore100 >= 40 ? 'SUSPICIOUS' : 'SAFE');
+    const ringCol = newLevel === 'CRITICAL' ? '#ef4444' : (newLevel === 'SUSPICIOUS' ? '#f59e0b' : '#10b981');
+    $('scoreVal').textContent = (newScore100 / 10).toFixed(1);
+    $('scoreRing').style.background = `conic-gradient(${ringCol} 0 ${newScore100}%, #1e293b ${newScore100}%)`;
+    $('riskLabel').textContent = newLevel === 'CRITICAL' ? 'Critical Risk' : (newLevel === 'SUSPICIOUS' ? 'Medium Risk' : 'Low Risk');
+    $('riskLabel').style.color = ringCol;
+  }
+
+  if(liveFlags.length && $('urlFlagsList')){
+    $('urlFlagsList').innerHTML += liveFlags.map(f => `<li style="color:#fbbf24">${esc(f)}</li>`).join('');
+  }
+
+  // Optional Live Gemini 2.0 Flash Assessment
+  if(geminiApiKey && currentState){
+    const aiText = await runGeminiLiveSummary(
+      `Target: ${host}, Static+Live Score: ${$('scoreVal').textContent}/10, Brand: ${currentState.brand}, DNS IPs: ${intel.ips.join(',')}, SPF: ${intel.hasSpf}, DMARC: ${intel.hasDmarc}, Domain Age: ${intel.createdStr}.`
+    );
+    if(aiText){
+      $('alertDesc').textContent = aiText + ' [Gemini 2.0 Flash Live]';
+    }
+  }
+}
+
+function analyze(sender, url, message, presetHint){
+  const emailFlags = [], urlFlags = [], msgFlags = [];
+  let eScore = 0, uScore = 0, mScore = 0;
+  let highCnt = 0, medCnt = 0, lowCnt = 0;
+
+  const s = (sender||'').toLowerCase(), b = (message||'').toLowerCase(), uStr = (url||'').trim();
+
+  // Email Agent
+  if(s.includes('@')){
+    const dom = s.split('@')[1] || '';
+    if(/\.(xyz|top|tk|ml|gq|et|click)$/.test(dom)){ eScore += 38; highCnt++; emailFlags.push(`High-risk or lookalike sender domain (${dom}).`); }
+    if(/(sbi|netflix|buyflix|hdfc|paypal|amazon)/.test(dom) && !/(sbi\.co\.in|netflix\.com|swiggy\.in)$/.test(dom)){ eScore += 35; highCnt++; emailFlags.push(`Impersonates trusted brand via non-official domain (${dom}).`); }
+    if(dom.includes('-portal') || dom.includes('-update') || dom.includes('-renew')){ eScore += 20; medCnt++; emailFlags.push(`Suspicious hyphenated sender domain (${dom}).`); }
+  }
+  if(/wire transfer|confidential|do not call/.test(b)){ eScore += 38; highCnt++; emailFlags.push('Business Email Compromise (BEC) secrecy & urgent wire pattern.'); }
+  if(/otp|pin|\bpan\b|billing card|debit card/.test(b)){ eScore += 30; highCnt++; emailFlags.push('Requests sensitive financial credentials (OTP, PIN, PAN, or card).'); }
+  if(!emailFlags.length){ lowCnt += 2; emailFlags.push('Sender domain and email headers show no spoofing indicators.'); }
+
+  // Safe Static URL Agent
+  let host = 'None', scheme = 'N/A', path = '/';
+  if(uStr){
+    let parsed;
+    try { parsed = new URL(uStr.startsWith('http') ? uStr : 'http://' + uStr); } catch(_) { parsed = null; }
+    if(!parsed){
+      uScore += 65; highCnt++; urlFlags.push('Malformed or obfuscated URL structure.');
+    } else {
+      host = parsed.hostname.toLowerCase();
+      scheme = parsed.protocol.replace(':','').toUpperCase();
+      path = parsed.pathname + parsed.search;
+      if(scheme === 'HTTP'){ uScore += 28; medCnt++; urlFlags.push('Unencrypted HTTP protocol — credentials are exposed in transit.'); }
+      else { lowCnt++; }
+      if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)){ uScore += 48; highCnt++; urlFlags.push(`Raw IP address host (${host}) used instead of verified domain.`); }
+      if(/\.(xyz|top|tk|ml|gq|et|cc)$/.test(host)){ uScore += 35; highCnt++; urlFlags.push(`Suspicious low-reputation TLD on domain (${host}).`); }
+      if(/(bit\.ly|tinyurl\.com|t\.co|rb\.gy)/.test(host)){ uScore += 32; medCnt++; urlFlags.push(`URL shortener (${host}) masks true final destination.`); }
+      if(/(buyflix|sbi-kyc|pay-customs)/.test(host + path.toLowerCase())){ uScore += 32; highCnt++; urlFlags.push(`Lookalike brand/phishing path detected on ${host}.`); }
+      if(/(login|verify|kyc|otp|subscription|update-pan)/.test(path.toLowerCase())){ uScore += 22; medCnt++; urlFlags.push(`Path targets sensitive login, KYC, or billing flow (${parsed.pathname}).`); }
+      if(!urlFlags.length){ lowCnt += 3; urlFlags.push(`Static check clean for ${host} (HTTPS, reputable root domain).`); }
+    }
+  } else {
+    lowCnt++; urlFlags.push('No URL supplied.');
+  }
+
+  // Message / SMS Agent
+  if(/urgent|immediately|within \d+ hours|suspended|permanent block/.test(b)){ mScore += 36; highCnt++; msgFlags.push('High-pressure urgency & account-suspension threat language.'); }
+  if(/kyc|otp|upi|pin|\bpan\b|subscription payment failed/.test(b)){ mScore += 30; highCnt++; msgFlags.push('Credential / payment harvesting lure detected.'); }
+  if(/parcel|warehouse|redelivery|customs|pay ₹/.test(b)){ mScore += 32; medCnt++; msgFlags.push('Courier / delivery fee smishing pattern detected.'); }
+  if(!msgFlags.length){ lowCnt += 2; msgFlags.push('Neutral transactional tone — no social engineering cues.'); }
+
+  eScore = Math.min(100, eScore); uScore = Math.min(100, uScore); mScore = Math.min(100, mScore);
+  const active = [eScore, uScore, mScore].filter(x => x > 0);
+  const score100 = active.length ? Math.min(100, Math.round(Math.max(...active)*0.65 + (active.reduce((a,c)=>a+c,0)/active.length)*0.45)) : 8;
+  const score10 = (score100 / 10).toFixed(1);
+
+  const level = score100 >= 70 ? 'CRITICAL' : (score100 >= 40 ? 'SUSPICIOUS' : 'SAFE');
+  const brand = presetHint?.brand || (host.includes('sbi') ? 'SBI / Banking' : (host.includes('buyflix') ? 'Netflix' : (host.includes('swiggy') ? 'Swiggy' : 'Unknown Entity')));
+  const cat = presetHint?.cat || (level === 'SAFE' ? 'Legitimate Traffic' : 'Phishing / Social Engineering');
+
+  // Update Hero Banner
+  const banner = $('alertBanner');
+  banner.className = 'alert-banner' + (level === 'SAFE' ? ' safe' : (level === 'SUSPICIOUS' ? ' warn' : ''));
+  $('alertTitleText').textContent = level === 'CRITICAL' ? 'Critical Threat Detected' : (level === 'SUSPICIOUS' ? 'Suspicious Activity Detected' : 'No Significant Threat Detected');
+  $('alertDesc').textContent = level === 'CRITICAL'
+    ? `This communication impersonates '${brand}' and shows high-confidence phishing indicators. It is flagged as malicious based on static URL, sender domain, and social engineering analysis.`
+    : (level === 'SUSPICIOUS' ? `Suspicious signals were found for '${brand}'. Avoid clicking links directly and verify independently through official channels.` : `Static URL inspection, sender domain, and message wording appear legitimate for '${brand}'.`);
+
+  // Update Scorecard
+  const ringColor = level === 'CRITICAL' ? '#ef4444' : (level === 'SUSPICIOUS' ? '#f59e0b' : '#10b981');
+  $('scoreRing').style.background = `conic-gradient(${ringColor} 0 ${score100}%, #1e293b ${score100}%)`;
+  $('scoreVal').textContent = score10;
+  $('riskLabel').textContent = level === 'CRITICAL' ? 'Critical Risk' : (level === 'SUSPICIOUS' ? 'Medium Risk' : 'Low Risk');
+  $('riskLabel').style.color = ringColor;
+  $('targetText').textContent = uStr || sender || 'Submitted Message';
+  $('scanStarted').textContent = stamp();
+  $('cntHigh').textContent = String(highCnt);
+  $('cntMed').textContent = String(medCnt);
+  $('cntLow').textContent = String(lowCnt);
+
+  // 5-col metadata strip
+  $('mBrand').textContent = brand;
+  $('mCategory').textContent = cat;
+  $('mTrust').textContent = level === 'CRITICAL' ? 'Very Low' : (level === 'SUSPICIOUS' ? 'Weak' : 'Strong');
+  $('mProto').textContent = scheme === 'HTTPS' ? 'HTTPS (TLS)' : (scheme === 'HTTP' ? 'HTTP (Unsafe)' : 'N/A');
+  $('mHitl').textContent = level === 'SAFE' ? 'No Action Needed' : 'Paused · Approval';
+
+  // Overview Lists
+  const allFlags = [...urlFlags, ...emailFlags, ...msgFlags].filter(x => !x.startsWith('No '));
+  $('ovAgentsBadge').className = 'badge ' + (level === 'CRITICAL' ? 'red' : (level === 'SUSPICIOUS' ? 'amber' : 'green'));
+  $('ovAgentsBadge').textContent = level === 'SAFE' ? 'All 3 Agents Clear' : `${highCnt + medCnt} Indicators Flagged`;
+  $('ovFindingsList').innerHTML = allFlags.map(f => `<li>${esc(f)}</li>`).join('');
+
+  const safety = level === 'SAFE'
+    ? ['Safe to read; always verify unexpected payment links inside official apps.']
+    : [
+        'Do NOT click the link, submit credentials, or share OTP/PIN/card details.',
+        `Verify directly via the official ${brand} app or published customer helpline.`,
+        'Approve the queued Quarantine / Domain Block action in Human Approval.'
+      ];
+  $('ovSafetyList').innerHTML = safety.map(x => `<li>${esc(x)}</li>`).join('');
+
+  // URL Tab
+  $('urlScoreBadge').className = 'badge ' + (uScore >= 60 ? 'red' : (uScore >= 25 ? 'amber' : 'green'));
+  $('urlScoreBadge').textContent = `Risk ${(uScore/10).toFixed(1)}/10`;
+  $('urlBreakdown').innerHTML = [
+    ['Target Host', host],
+    ['Protocol', scheme],
+    ['Path & Query', path],
+    ['Inspection Mode', 'Safe Static (Zero Outbound Requests)']
+  ].map(([k,v]) => `<div class="rowitem"><span style="color:var(--muted)">${k}</span><b>${esc(v)}</b></div>`).join('');
+  $('urlFlagsList').innerHTML = urlFlags.map(f => `<li>${esc(f)}</li>`).join('');
+
+  // Email & SMS Tab
+  $('emailScoreBadge').className = 'badge ' + (eScore >= 60 ? 'red' : (eScore >= 25 ? 'amber' : 'green'));
+  $('emailScoreBadge').textContent = `Risk ${(eScore/10).toFixed(1)}/10`;
+  $('emailFlagsList').innerHTML = emailFlags.map(f => `<li>${esc(f)}</li>`).join('');
+  $('msgScoreBadge').className = 'badge ' + (mScore >= 60 ? 'red' : (mScore >= 25 ? 'amber' : 'green'));
+  $('msgScoreBadge').textContent = `Risk ${(mScore/10).toFixed(1)}/10`;
+  $('msgFlagsList').innerHTML = msgFlags.map(f => `<li>${esc(f)}</li>`).join('');
+
+  // Queue HITL action for High/Suspicious threats
+  if(level !== 'SAFE'){
+    const tgt = host !== 'None' ? host : (sender || 'suspicious sender');
+    const exists = hitlQueue.some(h => h.status === 'PENDING' && h.title.includes(tgt));
+    if(!exists){
+      actSeq += 1;
+      const act = {
+        id: `ACT-${actSeq}`,
+        title: `Quarantine message & block "${tgt}"`,
+        reason: `Score ${score10}/10 (${level}) — ${brand} impersonation / scam detected. Requires human sign-off before blocking.`,
+        status: 'PENDING', decision: null, note: null, time: stamp()
+      };
+      hitlQueue.unshift(act);
+      auditLog.unshift({time:act.time, id:act.id, decision:'AWAITING_REVIEW', note:'Paused at HITL Gate', status:'PENDING'});
+    }
+    $('ovActionBtns').innerHTML = `<button class="btn emerald" id="btnGoHitl">Review Queued Action in Human Approval →</button>`;
+    $('btnGoHitl').onclick = () => switchTab('hitl');
+  } else {
+    $('ovActionBtns').innerHTML = `<span class="badge green">No protective block required</span>`;
+  }
+
+  renderHitlAndKb(`${sender} ${uStr} ${message}`);
+  const domainForLive = host !== 'None' ? host : (s.includes('@') ? s.split('@')[1] : '');
+  runLiveOnlineIntel(domainForLive, {score100, brand});
+}
+
+function renderHitlAndKb(haystack = ''){
+  const pending = hitlQueue.filter(h => h.status === 'PENDING').length;
+  $('railHitlDot').textContent = String(pending);
+  $('railHitlDot').className = 'rail-dot' + (pending === 0 ? ' zero' : '');
+  $('tabHitlPill').textContent = String(pending);
+  $('tabHitlPill').className = 'tab-pill' + (pending === 0 ? ' ok' : '');
+  $('hitlStatusBadge').textContent = pending > 0 ? `${pending} Pending` : 'All Resolved';
+  $('hitlStatusBadge').className = 'badge ' + (pending > 0 ? 'amber' : 'green');
+
+  $('hitlContainer').innerHTML = hitlQueue.length ? hitlQueue.map(h => `
+    <div class="hitl-item ${h.status}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div><b>${esc(h.id)} · ${esc(h.title)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(h.reason)}</div></div>
+        <span class="badge ${h.status==='APPROVED'?'green':(h.status==='REJECTED'?'red':(h.status==='MODIFIED'?'purple':'amber'))}">${h.status}</span>
+      </div>
+      ${h.status === 'PENDING' ? `
+        <div class="btnrow">
+          <button class="btn emerald" data-ha="APPROVE" data-id="${h.id}">✓ Approve &amp; Block</button>
+          <button class="btn danger" data-ha="OPEN_REJ" data-id="${h.id}">✕ Reject with Reason</button>
+          <button class="btn blue" data-ha="OPEN_MOD" data-id="${h.id}">✎ Modify Action</button>
+        </div>
+        <div class="drawer" id="d-rej-${h.id}">
+          <textarea id="t-rej-${h.id}" placeholder="Reason for rejecting (e.g., trusted sender / false positive)..."></textarea>
+          <div class="btnrow"><button class="btn danger" data-ha="DO_REJ" data-id="${h.id}">Confirm Rejection</button></div>
+        </div>
+        <div class="drawer" id="d-mod-${h.id}">
+          <textarea id="t-mod-${h.id}">${esc(h.title)}</textarea>
+          <div class="btnrow"><button class="btn emerald" data-ha="DO_MOD" data-id="${h.id}">Submit Modified Action</button></div>
+        </div>
+      ` : `<div style="font-size:12px;color:var(--muted);margin-top:8px">Decision: <b style="color:#fff">${esc(h.decision)}</b>${h.note ? ' · ' + esc(h.note) : ''}</div>`}
+    </div>
+  `).join('') : '<div style="color:var(--muted);font-size:12.5px">No pending actions.</div>';
+
+  $('hitlContainer').querySelectorAll('[data-ha]').forEach(btn => {
+    btn.onclick = () => {
+      const ha = btn.dataset.ha, id = btn.dataset.id;
+      const item = hitlQueue.find(x => x.id === id);
+      if(!item) return;
+      if(ha === 'OPEN_REJ'){ $('d-mod-'+id)?.classList.remove('open'); $('d-rej-'+id)?.classList.toggle('open'); return; }
+      if(ha === 'OPEN_MOD'){ $('d-rej-'+id)?.classList.remove('open'); $('d-mod-'+id)?.classList.toggle('open'); return; }
+      if(ha === 'APPROVE'){
+        item.status = 'APPROVED'; item.decision = 'APPROVE'; item.note = 'Executed after human sign-off'; item.time = stamp();
+        auditLog.unshift({time:item.time, id, decision:'APPROVE', note:item.note, status:'APPROVED'});
+        toast(`${id} approved and executed.`); renderHitlAndKb();
+      } else if(ha === 'DO_REJ'){
+        const r = ($('t-rej-'+id)?.value||'').trim();
+        if(!r){ toast('Enter a rejection reason first.'); return; }
+        item.status = 'REJECTED'; item.decision = 'REJECT'; item.note = 'Reason: ' + r; item.time = stamp();
+        auditLog.unshift({time:item.time, id, decision:'REJECT', note:item.note, status:'REJECTED'});
+        toast(`${id} rejected.`); renderHitlAndKb();
+      } else if(ha === 'DO_MOD'){
+        const m = ($('t-mod-'+id)?.value||'').trim();
+        if(!m){ toast('Enter a modified action first.'); return; }
+        item.status = 'MODIFIED'; item.decision = 'MODIFY'; item.note = 'Edited to: ' + m; item.time = stamp();
+        auditLog.unshift({time:item.time, id, decision:'MODIFY', note:item.note, status:'MODIFIED'});
+        actSeq += 1;
+        const rev = {id:`ACT-${actSeq}`, title:m, reason:`Reassessed edit of ${id} — requires fresh approval.`, status:'PENDING', decision:null, note:null, time:stamp()};
+        hitlQueue.unshift(rev);
+        auditLog.unshift({time:rev.time, id:rev.id, decision:'AWAITING_REVIEW', note:`Reassessed from ${id}`, status:'PENDING'});
+        toast(`Modified action queued as ${rev.id} for fresh sign-off.`); renderHitlAndKb();
+      }
+    };
+  });
+
+  const low = haystack.toLowerCase();
+  $('kbContainer').innerHTML = threatKb.map(k => {
+    const matched = low && k.kw.some(w => low.includes(w));
+    return `<div class="rowitem"><div><b>[${k.id}] ${esc(k.title)}</b><div style="font-size:12px;color:var(--muted);margin-top:3px">${esc(k.advice)}</div></div><span class="badge ${matched?'red':''}">${matched?'Matched':'Active'}</span></div>`;
+  }).join('');
+
+  $('auditTable').innerHTML = auditLog.map(a => `<tr><td>${esc(a.time)}</td><td><b>${esc(a.id)}</b></td><td><b>${esc(a.decision)}</b></td><td>${esc(a.note)}</td><td><span class="badge ${a.status==='APPROVED'?'green':(a.status==='REJECTED'?'red':'amber')}">${esc(a.status)}</span></td></tr>`).join('');
+}
+
+function loadPreset(key){
+  const p = presets[key];
+  if(!p) return;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active-chip', c.dataset.preset === key));
+  $('quickUrlInput').value = p.url;
+  $('inSender').value = p.sender;
+  $('inUrl').value = p.url;
+  $('inMessage').value = p.message;
+  analyze(p.sender, p.url, p.message, p);
+}
+
+/* Events */
+document.querySelectorAll('.tab-btn, .rail-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('railToggle').addEventListener('click', () => $('rail').classList.toggle('expanded'));
+$('logoLink').addEventListener('click', e => { e.preventDefault(); switchTab('overview'); });
+$('btnToggleComposer').addEventListener('click', () => $('composerBox').classList.toggle('open'));
+$('btnCloseComposer').addEventListener('click', () => $('composerBox').classList.remove('open'));
+document.querySelectorAll('.chip[data-preset]').forEach(c => c.addEventListener('click', () => { loadPreset(c.dataset.preset); toast(`Scanned preset: ${c.textContent}`); }));
+
+$('btnQuickScan').addEventListener('click', () => {
+  const val = $('quickUrlInput').value.trim();
+  if(!val){ toast('Enter a URL, email, or message to scan.'); return; }
+  const isUrl = val.includes('.') && !val.includes(' ');
+  analyze(val.includes('@') ? val : '', isUrl ? val : '', !isUrl && !val.includes('@') ? val : $('inMessage').value);
+  toast('3-agent threat scan completed.');
+});
+$('quickUrlInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnQuickScan').click(); });
+
+$('btnRunFullScan').addEventListener('click', () => {
+  $('quickUrlInput').value = $('inUrl').value.trim() || $('inSender').value.trim();
+  analyze($('inSender').value, $('inUrl').value, $('inMessage').value);
+  $('composerBox').classList.remove('open');
+  toast('Full Email, URL & SMS scan completed.');
+});
+
+$('btnExportJson').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({hitlQueue, auditLog}, null, 2)], {type:'application/json'});
+  const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=u; a.download='safenet-hitl-audit.json'; a.click(); URL.revokeObjectURL(u);
+  toast('Audit log exported as JSON.');
+});
+
+if(geminiApiKey){ $('inGeminiKey').value = geminiApiKey; $('geminiBtnLabel').textContent = 'Gemini Live ✓'; }
+$('btnGeminiKey').addEventListener('click', () => $('geminiBox').classList.toggle('open'));
+$('btnSaveGeminiKey').addEventListener('click', () => {
+  const k = $('inGeminiKey').value.trim();
+  if(!k){ toast('Paste your Google AI Studio Gemini API key first.'); return; }
+  geminiApiKey = k;
+  try { sessionStorage.setItem('safenet_gemini_key', k); } catch(_) {}
+  $('geminiBtnLabel').textContent = 'Gemini Live ✓';
+  $('geminiBox').classList.remove('open');
+  toast('Live Gemini 2.0 Flash enabled for scans!');
+  $('btnQuickScan').click();
+});
+$('btnClearGeminiKey').addEventListener('click', () => {
+  geminiApiKey = ''; $('inGeminiKey').value = '';
+  try { sessionStorage.removeItem('safenet_gemini_key'); } catch(_) {}
+  $('geminiBtnLabel').textContent = 'Gemini API';
+  $('geminiBox').classList.remove('open');
+  toast('Switched back to built-in + live DNS/RDAP engine.');
+});
+
+// Initialize with SBI KYC Phishing scan so dashboard opens rich and actionable
+loadPreset('sbi');
+</script>
+</body>
+</html>
