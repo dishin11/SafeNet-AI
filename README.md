@@ -23,9 +23,9 @@ SafeNet AI is a prototype that analyzes suspicious emails, URLs, and SMS-style m
 - The HITL API records approval status; it does not connect to an email provider or firewall to actually quarantine messages or block domains.
 - Risk scores are heuristic indicators, not a guarantee or a measured accuracy benchmark. False positives and false negatives are possible.
 
-## Project files
+## Project source
 
-The original project source is included as `safenet_fullstack.zip`. It contains:
+The original source archive has not yet been added to this repository. The uploaded project package contains:
 
 - `backend/server.py` — FastAPI routes and SQLite persistence
 - `backend/analyzers.py` — analysis agents, threat KB, optional Gemini enrichment, and domain metadata lookup
@@ -34,27 +34,16 @@ The original project source is included as `safenet_fullstack.zip`. It contains:
 
 ## Run locally
 
-1. Download and extract `safenet_fullstack.zip`.
-2. Open a terminal in the extracted project folder.
-3. Install dependencies:
+After the source files are added, open a terminal in the project folder and run:
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt
+uvicorn backend.server:app --reload --port 8000
+```
 
-4. (Optional) Set a Gemini API key if you want the optional LLM summary:
+Optional Gemini enrichment requires a `GOOGLE_API_KEY` environment variable. Do not commit API keys or other secrets.
 
-   ```bash
-   export GOOGLE_API_KEY="your-gemini-api-key"
-   ```
-
-5. Start the API and dashboard:
-
-   ```bash
-   uvicorn backend.server:app --reload --port 8000
-   ```
-
-6. Open [http://127.0.0.1:8000](http://127.0.0.1:8000). API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ## API endpoints
 
